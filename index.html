@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiskunde</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap">
+<style>
+  :root {
+    --navy: #111152; --blue: #3D3F92; --purple: #7D2078; --purple-brand: #9D3F96; --red: #C92620;
+    --ink: #222044; --muted: #62627F; --canvas: #F7F7FB; --surface: #FFFFFF; --border: #DDDEEE;
+    --lilac-light: #F0EFF9; --pink-light: #F6E5F2; --peach-light: #FBEDE7;
+    --math: Cambria, Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--canvas); color: var(--ink);
+    font-family: Figtree, "Avenir Next", "Segoe UI", Arial, sans-serif;
+  }
+  a { color: var(--blue); }
+  .app { min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .label { font-size: 13px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: var(--purple); }
+
+  /* Zijbalk */
+  nav {
+    flex: 1 1 260px; max-width: 300px; background: var(--surface); border-right: 1px solid var(--border);
+    padding: 32px 20px; display: flex; flex-direction: column; gap: 28px;
+  }
+  .merk { display: flex; flex-direction: column; gap: 12px; padding: 0 12px; }
+  .merkbalk { display: flex; gap: 4px; }
+  .merkbalk span { width: 28px; height: 6px; border-radius: 3px; }
+  .vak { font-size: 22px; font-weight: 800; color: var(--navy); }
+  .meta { font-size: 12px; font-weight: 600; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+  .mappen { display: flex; flex-direction: column; gap: 4px; }
+  .mappen .label { padding: 0 12px 8px; font-size: 12px; }
+  .map {
+    display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px;
+    border-radius: 12px; text-decoration: none; color: var(--muted); font-size: 17px; font-weight: 600;
+  }
+  .map:hover { background: var(--canvas); color: var(--navy); }
+  .map[aria-current="page"] { background: var(--lilac-light); color: var(--navy); font-weight: 700; }
+  .map[aria-current="page"] .aantal { color: var(--blue); }
+  .map .naam { display: flex; align-items: center; gap: 12px; }
+  .map svg { flex: 0 0 auto; }
+  .aantal { font-size: 14px; font-weight: 600; }
+
+  /* Inhoud */
+  main {
+    flex: 999 1 560px; min-width: 0; padding: 40px 48px 64px;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+  .zoek {
+    display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 0 20px; height: 56px; max-width: 640px;
+  }
+  .zoek:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .zoek input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 18px; color: var(--ink); }
+  .kop {
+    background: linear-gradient(135deg, var(--lilac-light) 0%, var(--pink-light) 55%, var(--peach-light) 100%);
+    border: 1px solid var(--border); border-radius: 28px; padding: 36px 40px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .kop h1 { margin: 0; font-size: 52px; line-height: 1.1; font-weight: 800; letter-spacing: -1px; color: var(--navy); }
+  .kop p { margin: 0; font-size: 18px; }
+  .lijst { background: var(--surface); border: 1px solid var(--border); border-radius: 28px; overflow: hidden; }
+  .les {
+    display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 28px 32px;
+    text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--border);
+  }
+  .les:last-child { border-bottom: 0; }
+  .les:hover { background: var(--canvas); }
+  .nr {
+    width: 64px; height: 64px; border-radius: 999px; color: #fff; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800;
+  }
+  .lestekst { flex: 1 1 300px; display: flex; flex-direction: column; gap: 6px; }
+  .lestekst .label .par { font-family: var(--math); letter-spacing: 1px; }
+  .lestitel { font-size: 26px; font-weight: 700; color: var(--navy); }
+  .open { font-size: 16px; font-weight: 700; color: var(--blue); }
+  .melding { background: var(--surface); border: 1px dashed var(--border); border-radius: 28px; padding: 32px; color: var(--muted); font-size: 17px; }
+
+  @media (max-width: 700px) {
+    nav { max-width: none; border-right: 0; border-bottom: 1px solid var(--border); padding: 24px 16px; }
+    main { padding: 24px 16px 48px; }
+    .kop { padding: 28px 24px; }
+    .kop h1 { font-size: 36px; }
+    .les { padding: 20px; gap: 16px; }
+    .nr { width: 48px; height: 48px; font-size: 18px; }
+    .lestitel { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Hoofdstukken" id="nav">
+    <div class="merk">
+      <div class="merkbalk" aria-hidden="true">
+        <span style="background: var(--blue)"></span><span style="background: var(--purple-brand)"></span><span style="background: var(--red)"></span>
+      </div>
+      <span class="vak" id="vak">Wiskunde</span>
+      <span class="meta" id="klas"></span>
+    </div>
+    <div class="mappen">
+      <span class="label" id="mappenLabel">Hoofdstukken</span>
+      <div id="mappen"></div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="zoek">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D3F92" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <label for="zoek" class="sr" id="zoekLabel">Zoek in alle lessen</label>
+      <input id="zoek" type="search" placeholder="Zoek in alle lessen…">
+    </div>
+    <section class="kop" id="kop">
+      <span class="label" id="kopLabel">Lessen</span>
+      <h1 id="kopTitel">Welkom!</h1>
+      <p id="kopTekst">Lessen worden geladen…</p>
+    </section>
+    <div id="inhoud"></div>
+  </main>
+</div>
+
+<script>
+// ===== Instellingen =====
+
+// Gebruiker en repository komen uit het webadres (mvds10.github.io/HavoBB-WisA/),
+// zodat dezelfde index.html in elke jaarlaag werkt.
+const OP_PAGES = location.hostname.endsWith(".github.io");
+const GEBRUIKER = OP_PAGES ? location.hostname.split(".")[0] : "MvdS10";
+const REPO = (OP_PAGES && location.pathname.split("/")[1]) || "HavoBB-WisA";
+const BRANCH = "main";
+const OVERSLAAN = ["index.html", "404.html"];
+const OVERIG = "~overig";
+// Per klas: vaknaam, klasomschrijving en (optioneel) hoofdstuktitels.
+// Deze index.html is in elke repository precies hetzelfde.
+const KLASSEN = {
+  "HavoBB-WisA": { vak: "Wiskunde A", klas: "Havo bovenbouw", titels: { "H4": "Combinatoriek" } },
+  "HavoBB-WisB": { vak: "Wiskunde B", klas: "Havo bovenbouw", titels: {} },
+  "1VT":         { vak: "Mathematics", klas: "1VT",           titels: {}, taal: "en" },
+};
+const sleutel = Object.keys(KLASSEN).find(k => k.toLowerCase() === REPO.toLowerCase());
+const KLAS = KLASSEN[sleutel] || { vak: "Wiskunde", klas: REPO, titels: {} };
+const HOOFDSTUK_TITELS = KLAS.titels;
+
+// Teksten op de pagina, in het Nederlands en het Engels
+const TEKSTEN = {
+  nl: { hoofdstukken: "Hoofdstukken", zoek: "Zoek in alle lessen", hoofdstuk: "Hoofdstuk", overig: "Overig",
+        paragraaf: "Paragraaf", les: "Les", open: "Open les →", lessen: n => n === 1 ? "1 les" : n + " lessen",
+        kies: "kies de les van vandaag", zoeken: "Zoeken", resultaten: "Zoekresultaten",
+        gevonden: n => (n === 1 ? "1 les" : n + " lessen") + " gevonden", geenZoek: "Geen les gevonden met deze zoekterm.",
+        welkom: "Welkom!", leeg: "Er staan nog geen lessen klaar.", laden: "Lessen worden geladen…",
+        fout: "De lessen konden even niet geladen worden. Probeer het over een paar minuten opnieuw." },
+  en: { hoofdstukken: "Chapters", zoek: "Search all lessons", hoofdstuk: "Chapter", overig: "Other",
+        paragraaf: "Section", les: "Lesson", open: "Open lesson →", lessen: n => n === 1 ? "1 lesson" : n + " lessons",
+        kies: "choose today’s lesson", zoeken: "Search", resultaten: "Search results",
+        gevonden: n => (n === 1 ? "1 lesson" : n + " lessons") + " found", geenZoek: "No lesson matches your search.",
+        welkom: "Welcome!", leeg: "There are no lessons yet.", laden: "Loading lessons…",
+        fout: "The lessons could not be loaded. Please try again in a few minutes." },
+};
+const T = TEKSTEN[KLAS.taal] || TEKSTEN.nl;
+document.documentElement.lang = KLAS.taal || "nl";
+document.getElementById("nav").setAttribute("aria-label", T.hoofdstukken);
+document.getElementById("mappenLabel").textContent = T.hoofdstukken;
+document.getElementById("zoekLabel").textContent = T.zoek;
+document.getElementById("zoek").placeholder = T.zoek + "…";
+document.getElementById("kopTitel").textContent = T.welkom;
+document.getElementById("kopTekst").textContent = T.laden;
+
+const CACHE_SLEUTEL = "lessen-v4-" + REPO;
+const CACHE_DUUR = 5 * 60 * 1000; // 5 minuten
+
+document.getElementById("vak").textContent = KLAS.vak;
+document.getElementById("klas").textContent = KLAS.klas;
+document.title = KLAS.vak + " · " + KLAS.klas;
+
+const mappenEl = document.getElementById("mappen");
+const inhoudEl = document.getElementById("inhoud");
+const zoekEl = document.getElementById("zoek");
+const kopLabel = document.getElementById("kopLabel");
+const kopTitel = document.getElementById("kopTitel");
+const kopTekst = document.getElementById("kopTekst");
+let lessen = []; // { pad, hoofdstuk, paragraaf, nummer, titel }
+
+const MAP_SVG = (kleur) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${kleur}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+
+// ---- Uit de bestandsnaam halen ----
+// "H4.1B-les02-met-of-zonder-herhaling.html"
+//   -> hoofdstuk H4, paragraaf 4.1B, nummer 2, titel "Met of zonder herhaling"
+function hoofdstukVan(pad) {
+  const delen = pad.split("/");
+  if (delen.length > 1) return delen[0];
+  const m = delen[0].match(/(?:^|[\s._-])(H\d+[a-z]?)(?=[\s._-]|\.html?$)/i);
+  return m ? m[1].toUpperCase() : OVERIG;
+}
+function paragraafVan(bestand) {
+  const m = bestand.match(/H?(\d+\.\d+[A-Z]?)/i);
+  return m ? m[1].replace(/[a-z]$/, c => c.toUpperCase()) : "";
+}
+function nummerVan(bestand) {
+  const m = bestand.match(/les(?:son)?\s*0*(\d+)/i);
+  return m ? parseInt(m[1], 10) : null;
+}
+function titelUitNaam(bestand) {
+  let t = bestand.replace(/\.html?$/i, "");
+  const m = t.match(/les(?:son)?\s*\d+[A-Z]?[\s._-]+(.+)$/i); // alles na "les02-" of "lesson02-"
+  if (m) t = m[1];
+  else t = t.replace(/^.*?H\d+(\.\d+[A-Z]?)?[\s._-]*/i, "");
+  t = t.replace(/[-_]+/g, " ").trim();
+  if (!t) return "";
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+// Naam van een hoofdstukmap zoals leerlingen hem zien
+function naamVan(h) { return h === OVERIG ? T.overig : h; }
+
+function urlVan(pad) { return pad.split("/").map(encodeURIComponent).join("/"); }
+
+function leesCache() { try { return JSON.parse(localStorage.getItem(CACHE_SLEUTEL)); } catch { return null; } }
+function schrijfCache(data) { try { localStorage.setItem(CACHE_SLEUTEL, JSON.stringify({ tijd: Date.now(), data })); } catch {} }
+
+async function haalPaden() {
+  const cache = leesCache();
+  if (cache && Date.now() - cache.tijd < CACHE_DUUR) return cache.data;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GEBRUIKER}/${REPO}/git/trees/${BRANCH}?recursive=1`);
+    if (!r.ok) throw new Error(r.status);
+    const json = await r.json();
+    const paden = json.tree
+      .filter(i => i.type === "blob" && /\.html?$/i.test(i.path))
+      .map(i => i.path)
+      .filter(p => !OVERSLAAN.includes(p.toLowerCase()))
+      .filter(p => !p.split("/").some(d => d.startsWith(".")));
+    schrijfCache(paden);
+    return paden;
+  } catch (e) {
+    if (cache) return cache.data; // oude lijst is beter dan niets
+    throw e;
+  }
+}
+
+// Bestaat de les nog? En zo nodig de <title> als de bestandsnaam geen titel geeft.
+async function controleer(pad, metTitel) {
+  try {
+    const r = await fetch(urlVan(pad), { method: metTitel ? "GET" : "HEAD", cache: "no-cache" });
+    if (r.status === 404) return { bestaat: false };
+    if (!metTitel) return { bestaat: true };
+    const html = await r.text();
+    const m = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+    if (m && m[1].trim()) {
+      const t = new DOMParser().parseFromString(m[1], "text/html").documentElement.textContent;
+      return { bestaat: true, titel: t.trim().replace(/^["'“”]+|["'“”]+$/g, "").trim() };
+    }
+  } catch {}
+  return { bestaat: true };
+}
+
+const sorteer = (a, b) => String(a).localeCompare(String(b), "nl", { numeric: true, sensitivity: "base" });
+const tweeCijfers = n => String(n).padStart(2, "0");
+
+// ---- Tekenen ----
+function hoofdstukken() {
+  return [...new Set(lessen.map(l => l.hoofdstuk))].sort((a, b) => {
+    if (a === OVERIG) return 1;
+    if (b === OVERIG) return -1;
+    return sorteer(a, b);
+  });
+}
+
+function tekenMappen(gekozen) {
+  mappenEl.innerHTML = "";
+  hoofdstukken().forEach(h => {
+    const n = lessen.filter(l => l.hoofdstuk === h).length;
+    const a = document.createElement("a");
+    a.className = "map";
+    a.href = "#" + encodeURIComponent(h);
+    if (h === gekozen && !zoekEl.value.trim()) a.setAttribute("aria-current", "page");
+    const actief = a.hasAttribute("aria-current");
+    a.innerHTML = `<span class="naam">${MAP_SVG(actief ? "#3D3F92" : "#62627F")}<span></span></span><span class="aantal"></span>`;
+    a.querySelector(".naam span").textContent = naamVan(h);
+    a.querySelector(".aantal").textContent = n;
+    mappenEl.appendChild(a);
+  });
+}
+
+function lesRij(l, i, toonHoofdstuk) {
+  const a = document.createElement("a");
+  a.className = "les";
+  a.href = urlVan(l.pad);
+  const nr = document.createElement("span");
+  nr.className = "nr";
+  nr.style.background = i % 2 === 0 ? "var(--blue)" : "var(--purple)";
+  nr.textContent = tweeCijfers(l.nummer ?? i + 1);
+  const tekst = document.createElement("div");
+  tekst.className = "lestekst";
+  const label = document.createElement("span");
+  label.className = "label";
+  label.style.color = i % 2 === 0 ? "var(--blue)" : "var(--purple)";
+  if (l.paragraaf) {
+    label.append(T.paragraaf + " ");
+    const p = document.createElement("span");
+    p.className = "par";
+    p.textContent = l.paragraaf;
+    label.appendChild(p);
+  } else label.textContent = T.les;
+  if (toonHoofdstuk) label.append(" · " + naamVan(l.hoofdstuk));
+  const titel = document.createElement("span");
+  titel.className = "lestitel";
+  titel.textContent = l.titel;
+  tekst.append(label, titel);
+  const open = document.createElement("span");
+  open.className = "open";
+  open.textContent = T.open;
+  a.append(nr, tekst, open);
+  return a;
+}
+
+function toon() {
+  const q = zoekEl.value.toLowerCase().trim();
+  const lijst = hoofdstukken();
+  let gekozen = decodeURIComponent(location.hash.slice(1));
+  if (!lijst.includes(gekozen)) gekozen = lijst[0];
+  tekenMappen(gekozen);
+  inhoudEl.innerHTML = "";
+
+  if (!lessen.length) {
+    kopLabel.textContent = KLAS.vak; kopTitel.textContent = T.welkom;
+    kopTekst.textContent = T.leeg;
+    return;
+  }
+
+  let rijen, toonHoofdstuk = false;
+  if (q) {
+    rijen = lessen.filter(l => [l.titel, l.paragraaf, l.hoofdstuk, l.pad].join(" ").toLowerCase().includes(q));
+    kopLabel.textContent = T.zoeken;
+    kopTitel.textContent = T.resultaten;
+    kopTekst.textContent = T.gevonden(rijen.length);
+    toonHoofdstuk = true;
+  } else {
+    rijen = lessen.filter(l => l.hoofdstuk === gekozen);
+    const nummer = (gekozen.match(/^H(\d+)/i) || [])[1];
+    const naam = nummer ? T.hoofdstuk + " " + nummer : naamVan(gekozen);
+    const eigenTitel = HOOFDSTUK_TITELS[gekozen];
+    kopLabel.textContent = eigenTitel ? naam : KLAS.vak;
+    kopTitel.textContent = eigenTitel || naam;
+    kopTekst.textContent = T.lessen(rijen.length) + " · " + T.kies;
+  }
+  rijen = [...rijen].sort((a, b) =>
+    sorteer(a.hoofdstuk, b.hoofdstuk) || (a.nummer ?? 999) - (b.nummer ?? 999) || sorteer(a.paragraaf, b.paragraaf) || sorteer(a.titel, b.titel));
+
+  if (!rijen.length) {
+    const m = document.createElement("div");
+    m.className = "melding";
+    m.textContent = T.geenZoek;
+    inhoudEl.appendChild(m);
+    return;
+  }
+  const doos = document.createElement("div");
+  doos.className = "lijst";
+  rijen.forEach((l, i) => doos.appendChild(lesRij(l, i, toonHoofdstuk)));
+  inhoudEl.appendChild(doos);
+}
+
+(async function start() {
+  try {
+    const paden = await haalPaden();
+    const alle = await Promise.all(paden.map(async pad => {
+      const bestand = pad.split("/").pop();
+      const naamTitel = titelUitNaam(bestand);
+      const c = await controleer(pad, !naamTitel);
+      if (!c.bestaat) return null; // les is verwijderd
+      return {
+        pad,
+        hoofdstuk: hoofdstukVan(pad),
+        paragraaf: paragraafVan(bestand),
+        nummer: nummerVan(bestand),
+        titel: naamTitel || c.titel || bestand.replace(/\.html?$/i, "")
+      };
+    }));
+    lessen = alle.filter(Boolean);
+    toon();
+  } catch (e) {
+    kopTekst.textContent = T.fout;
+  }
+})();
+
+zoekEl.addEventListener("input", toon);
+window.addEventListener("hashchange", () => { zoekEl.value = ""; toon(); window.scrollTo(0, 0); });
+</script>
+</body>
+</html>
