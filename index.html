@@ -45,6 +45,14 @@
   .map .naam { display: flex; align-items: center; gap: 12px; }
   .map svg { flex: 0 0 auto; }
   .aantal { font-size: 14px; font-weight: 600; }
+  .planners { display: flex; flex-direction: column; gap: 8px; }
+  .planners:empty { display: none; }
+  .planner {
+    display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 14px;
+    background: var(--blue); color: #fff; text-decoration: none; font-size: 17px; font-weight: 700;
+  }
+  .planner:hover { background: var(--navy); }
+  .planner:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
 
   /* Inhoud */
   main {
@@ -102,6 +110,7 @@
       <span class="vak" id="vak">Wiskunde</span>
       <span class="meta" id="klas"></span>
     </div>
+    <div class="planners" id="planners"></div>
     <div class="mappen">
       <span class="label" id="mappenLabel">Hoofdstukken</span>
       <div id="mappen"></div>
@@ -133,6 +142,9 @@ const GEBRUIKER = OP_PAGES ? location.hostname.split(".")[0] : "MvdS10";
 const REPO = (OP_PAGES && location.pathname.split("/")[1]) || "HavoBB-WisA";
 const BRANCH = "main";
 const OVERSLAAN = ["index.html", "404.html"];
+// Een weekplanner uit Wijzerplanner ("weekplanner-4H.html", in de hoofdmap) is geen les:
+// hij krijgt een eigen knop bovenaan de zijbalk.
+const WEEKPLANNER = /^weekplanner-([^/]+)\.html$/i;
 const OVERIG = "~overig";
 // Per klas: vaknaam, klasomschrijving en (optioneel) hoofdstuktitels.
 // Deze index.html is in elke repository precies hetzelfde.
@@ -148,13 +160,13 @@ const HOOFDSTUK_TITELS = KLAS.titels;
 // Teksten op de pagina, in het Nederlands en het Engels
 const TEKSTEN = {
   nl: { hoofdstukken: "Hoofdstukken", zoek: "Zoek in alle lessen", hoofdstuk: "Hoofdstuk", overig: "Overig",
-        paragraaf: "Paragraaf", les: "Les", open: "Open les →", lessen: n => n === 1 ? "1 les" : n + " lessen",
+        paragraaf: "Paragraaf", les: "Les", open: "Open les →", weekplanner: "Weekplanner", lessen: n => n === 1 ? "1 les" : n + " lessen",
         kies: "kies de les van vandaag", zoeken: "Zoeken", resultaten: "Zoekresultaten",
         gevonden: n => (n === 1 ? "1 les" : n + " lessen") + " gevonden", geenZoek: "Geen les gevonden met deze zoekterm.",
         welkom: "Welkom!", leeg: "Er staan nog geen lessen klaar.", laden: "Lessen worden geladen…",
         fout: "De lessen konden even niet geladen worden. Probeer het over een paar minuten opnieuw." },
   en: { hoofdstukken: "Chapters", zoek: "Search all lessons", hoofdstuk: "Chapter", overig: "Other",
-        paragraaf: "Section", les: "Lesson", open: "Open lesson →", lessen: n => n === 1 ? "1 lesson" : n + " lessons",
+        paragraaf: "Section", les: "Lesson", open: "Open lesson →", weekplanner: "Weekplanner", lessen: n => n === 1 ? "1 lesson" : n + " lessons",
         kies: "choose today’s lesson", zoeken: "Search", resultaten: "Search results",
         gevonden: n => (n === 1 ? "1 lesson" : n + " lessons") + " found", geenZoek: "No lesson matches your search.",
         welkom: "Welcome!", leeg: "There are no lessons yet.", laden: "Loading lessons…",
@@ -169,7 +181,7 @@ document.getElementById("zoek").placeholder = T.zoek + "…";
 document.getElementById("kopTitel").textContent = T.welkom;
 document.getElementById("kopTekst").textContent = T.laden;
 
-const CACHE_SLEUTEL = "lessen-v4-" + REPO;
+const CACHE_SLEUTEL = "lessen-v5-" + REPO;
 const CACHE_DUUR = 5 * 60 * 1000; // 5 minuten
 
 document.getElementById("vak").textContent = KLAS.vak;
@@ -285,6 +297,21 @@ function tekenMappen(gekozen) {
   });
 }
 
+// De knoppen naar de weekplanner(s), bovenaan de zijbalk: "Weekplanner 4H".
+const KALENDER_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`;
+function tekenPlanners(planners) {
+  const el = document.getElementById("planners");
+  el.innerHTML = "";
+  [...planners].sort(sorteer).forEach(pad => {
+    const a = document.createElement("a");
+    a.className = "planner";
+    a.href = urlVan(pad);
+    a.innerHTML = KALENDER_SVG + "<span></span>";
+    a.querySelector("span").textContent = T.weekplanner + " " + pad.match(WEEKPLANNER)[1];
+    el.appendChild(a);
+  });
+}
+
 function lesRij(l, i, toonHoofdstuk) {
   const a = document.createElement("a");
   a.className = "les";
@@ -365,7 +392,9 @@ function toon() {
 
 (async function start() {
   try {
-    const paden = await haalPaden();
+    const allePaden = await haalPaden();
+    const planners = allePaden.filter(p => WEEKPLANNER.test(p));
+    const paden = allePaden.filter(p => !WEEKPLANNER.test(p));
     const alle = await Promise.all(paden.map(async pad => {
       const bestand = pad.split("/").pop();
       const naamTitel = titelUitNaam(bestand);
@@ -381,6 +410,7 @@ function toon() {
     }));
     lessen = alle.filter(Boolean);
     toon();
+    tekenPlanners(planners);
   } catch (e) {
     kopTekst.textContent = T.fout;
   }
